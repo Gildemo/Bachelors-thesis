@@ -26,9 +26,10 @@ MyData data;
 
 void setup()
 {
-  Serial.begin(31250);
+  Serial.begin(115200);
   Wire.begin();
   mpu.initialize();
+  mpu.setDLPFMode(MPU6050_DLPF_BW_5);
   //pinMode(LED_BUILTIN, OUTPUT);
 }
 
@@ -41,13 +42,14 @@ void loop()
     }
   }
   mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
-  data.X = map(ax, -17000, 17000, 0, 100); // X axis data
-  data.Y = map(ay, -17000, 17000, 0, 100); 
-  data.Z = map(az, -17000, 17000, 0, 100);  // Y axis data
+  //data.X = map(ax, -17000, 17000, 0, 100); // X axis data
+  //data.Y = map(ay, -17000, 17000, 0, 100); 
+  //data.Z = map(az, -17000, 17000, 0, 100);  // Y axis data
+  mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
   if (resetDo == false){
-     gravityX = data.X;
-     gravityY = data.Y;
-     gravityZ = data.Z;
+     gravityX = ax;
+     gravityY = ay;
+     gravityZ = az;
      resetDo = true;
   }
   delay(1);
@@ -59,9 +61,9 @@ void loop()
   //Serial.print(",");
   //Serial.print("Axis Z  = ");
   //Serial.print(data.Z);
-  measuredX = data.X - gravityX;
-  measuredY = data.Y - gravityY;
-  measuredZ = data.Z - gravityZ;
+  measuredX = ax - gravityX;
+  measuredY = ay - gravityY;
+  measuredZ = az - gravityZ;
   Serial.print(millis());
   Serial.print(",");
   Serial.println(sqrt((measuredX * measuredX) + (measuredY * measuredY) + (measuredZ * measuredZ)));
