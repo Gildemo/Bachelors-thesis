@@ -3,16 +3,17 @@
 #include "MPU6050.h"
 #include "Math.h"
 #include "arduinoFFT.h"
+#include "butterworth_design.hpp"
 
 
 MPU6050 mpu;
 
 int16_t ax, ay, az;
 int16_t gx, gy, gz;
-const int sample_size = 512; //tähän arvoksi 512,1024 Tää on samplen koko
+const int sample_size = 1024; //tähän arvoksi 512,1024 Tää on samplen koko
 unsigned long timer;
-double sampling_rate = 50; // tähän arvoksi 50,100 etc. Tää on nopeus mil otetaan
-unsigned int sampling_period_micros;
+double sampling_rate = 100; // tähän arvoksi 50,100 etc. Tää on nopeus mil otetaan
+unsigned long sampling_period_micros;
 unsigned long microseconds;
 float vReal[sample_size];
 float vImag[sample_size];
@@ -23,6 +24,12 @@ int16_t gravityZ;
 int16_t measuredX;
 int16_t measuredY;
 int16_t measuredZ;
+const float g_lowcut  = 0.13;   //Low cut frequency     [Hz]
+const float g_highcut = 0.66;   //High cut frequency    [Hz]
+const short g_order   = 4;      //Filter order
+
+//Create a Butterworth band-pass design.
+FilterDesigner::ButterworthBandpass<float, g_order> filter(sampling_rate, g_lowcut, g_highcut);
 
 void resetMPU(){
      mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
@@ -36,7 +43,7 @@ void setup()
   Serial.begin(115200);
   Wire.begin();
   mpu.initialize();
-  mpu.setDLPFMode(MPU6050_DLPF_BW_5);
+  mpu.setDLPFMode(MPU6050_DLPF_BW_10);
   sampling_period_micros = round(1000000*(1.0/sampling_rate));
   //pinMode(LED_BUILTIN, OUTPUT);
   resetMPU();
@@ -57,7 +64,10 @@ void loop()
     measuredY = ay - gravityY;
     measuredZ = az - gravityZ;
     double magnitude = sqrt((double)measuredX*measuredX + (double)measuredY*measuredY + (double)measuredZ*measuredZ);
-    vReal[i] = magnitude;
+    float output = magnitude;
+    for (size_t index = 0; index < filter.m_num_biquads; index++)
+      output = filter.m_biquads[index].process(output);
+    vReal[i] = output;
     vImag[i] = 0;
     while(micros() - microseconds < sampling_period_micros){
         //empty loop
@@ -69,5 +79,11 @@ void loop()
    FFT.complexToMagnitude();
    double x = FFT.majorPeak();
    double RR = x * 60;
-   Serial.println(RR, 2);
+   memset(vReal, 0, sizeof vReal);
+   Serial.print("Frequency: ");
+   Serial.print(x, 2);
+   Serial.print(" Hz  |  RR: ");
+   Serial.print(RR, 1);
+   Serial.println(" bpm");
+  
 }
