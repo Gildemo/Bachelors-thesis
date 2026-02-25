@@ -27,6 +27,8 @@ int16_t measuredZ;
 const float g_lowcut  = 0.13;   //Low cut frequency     [Hz]
 const float g_highcut = 0.66;   //High cut frequency    [Hz]
 const short g_order   = 4;      //Filter order
+const float normal_Breathing = 0.3; // RR = 18
+const float fast_Breathing = 0.5; // RR = 30
 
 //Create a Butterworth band-pass design.
 FilterDesigner::ButterworthBandpass<float, g_order> filter(sampling_rate, g_lowcut, g_highcut);
@@ -37,15 +39,37 @@ void resetMPU(){
      gravityY = ay;
      gravityZ = az;
 };
+void change_LED(double freq){
+  if (freq < normal_Breathing){
+    digitalWrite(27,HIGH); //vihreä 47 Ohm resistor
+    digitalWrite(26,LOW);  //keltainen 100 Ohm resistor
+    digitalWrite(25,LOW);  //punainen 100 Ohm resistor
+    //Serial.println("vihreä led");
+  }
+  else if(normal_Breathing < freq && freq < fast_Breathing){
+    digitalWrite(27,LOW); //vihreä
+    digitalWrite(26,HIGH);  //keltainen
+    digitalWrite(25,LOW);  //punainen
+    //Serial.println("keltainen led");
+  }
+  else if(fast_Breathing < freq ){
+    digitalWrite(27,LOW); //vihreä
+    digitalWrite(26,LOW);  //keltainen
+    digitalWrite(25,HIGH);  //punainen
+    //Serial.println("punainen led");
+  }
+}
 
 void setup()
 {
   Serial.begin(115200);
   Wire.begin();
   mpu.initialize();
-  mpu.setDLPFMode(MPU6050_DLPF_BW_10);
+  //mpu.setDLPFMode(MPU6050_DLPF_BW_10);
   sampling_period_micros = round(1000000*(1.0/sampling_rate));
-  //pinMode(LED_BUILTIN, OUTPUT);
+  pinMode(27, OUTPUT);
+  pinMode(26, OUTPUT);
+  pinMode(25, OUTPUT);
   resetMPU();
 }
 void loop()
@@ -80,6 +104,8 @@ void loop()
    double x = FFT.majorPeak();
    double RR = x * 60;
    memset(vReal, 0, sizeof vReal);
+   change_LED(x);
+
    Serial.print("Frequency: ");
    Serial.print(x, 2);
    Serial.print(" Hz  |  RR: ");
