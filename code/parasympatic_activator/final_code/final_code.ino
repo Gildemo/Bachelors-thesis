@@ -4,10 +4,11 @@
 //#include "Math.h"
 #include "arduinoFFT.h"
 #include "butterworth_design.hpp"
-
-
+#include <Adafruit_NeoPixel.h> 
+#define NEO_PIXEL_PIN 10 // data pin for the led strip
+#define PIXEL_AMOUNT 4 //amount of pixels on the led strip
 MPU6050 mpu;
-
+Adafruit_NeoPixel NeoPixel(PIXEL_AMOUNT, NEO_PIXEL_PIN, NEO_GRB + NEO_KHZ800);
 int16_t ax, ay, az;
 int16_t gx, gy, gz;
 const int sample_size = 1024;  //tähän arvoksi 512,1024 Tää on samplen koko
@@ -41,9 +42,6 @@ void resetMPU() {
   gravityX = ax;
   gravityY = ay;
   gravityZ = az;
-  digitalWrite(27,HIGH);
-  digitalWrite(26,HIGH);
-  digitalWrite(25,HIGH);
   Serial.print("reset done");
 };
 
@@ -51,20 +49,32 @@ void resetMPU() {
 //Function that changes the color of LED based on the frequency of breathing
 void change_LED(double freq) {
   if (freq < normal_Breathing) {
-    digitalWrite(27, HIGH);  //vihreä 47 Ohm resistor
-    digitalWrite(26, LOW);   //keltainen 100 Ohm resistor
-    digitalWrite(25, LOW);   //punainen 100 Ohm resistor
+      //Serial.println("vihreä led");
+      NeoPixel.clear();
+      NeoPixel.setPixelColor(0, NeoPixel.Color(0, 255, 0));  
+      NeoPixel.setPixelColor(1, NeoPixel.Color(0, 255, 0));
+      NeoPixel.setPixelColor(2, NeoPixel.Color(0, 255, 0));
+      NeoPixel.setPixelColor(3, NeoPixel.Color(0, 255, 0));
+      NeoPixel.show();
+      delay(100);
     //Serial.println("vihreä led");
   } else if (normal_Breathing < freq && freq < fast_Breathing) {
-    digitalWrite(27, LOW);   //vihreä
-    digitalWrite(26, HIGH);  //keltainen
-    digitalWrite(25, LOW);   //punainen
     //Serial.println("keltainen led");
+    NeoPixel.clear();
+    NeoPixel.setPixelColor(0, NeoPixel.Color(255, 0, 0));
+    NeoPixel.setPixelColor(1, NeoPixel.Color(255, 0, 0));
+    NeoPixel.setPixelColor(2, NeoPixel.Color(255, 0, 0));
+    NeoPixel.setPixelColor(3, NeoPixel.Color(255, 0, 0));
+    NeoPixel.show();
+    delay(100);
   } else if (fast_Breathing < freq) {
-    digitalWrite(27, LOW);   //vihreä
-    digitalWrite(26, LOW);   //keltainen
-    digitalWrite(25, HIGH);  //punainen
     //Serial.println("punainen led");
+    NeoPixel.setPixelColor(0, NeoPixel.Color(255, 0, 0));
+    NeoPixel.setPixelColor(1, NeoPixel.Color(255, 0, 0));
+    NeoPixel.setPixelColor(2, NeoPixel.Color(255, 0, 0));
+    NeoPixel.setPixelColor(3, NeoPixel.Color(255, 0, 0));
+    NeoPixel.show();
+    delay(100);
   }
 }
 
@@ -72,15 +82,13 @@ void setup() {
   Serial.begin(115200);
   Wire.begin();
   mpu.initialize();
+  NeoPixel.begin();
   sampling_period_micros = round(1000000 * (1.0 / sampling_rate));
-  pinMode(27, OUTPUT);
-  pinMode(26, OUTPUT);
-  pinMode(25, OUTPUT);
-  pinMode(4, INPUT_PULLUP);
+  pinMode(5, INPUT_PULLUP);
   resetMPU();
 }
 void loop() {
-  if (digitalRead(4) == LOW) {
+  if (digitalRead(5) == LOW) {
       resetMPU();
     }
   microseconds = micros();
