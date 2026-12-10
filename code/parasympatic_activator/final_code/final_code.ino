@@ -24,10 +24,10 @@ int16_t gravityZ;
 int16_t measuredX;
 int16_t measuredY;
 int16_t measuredZ;
-const float g_lowcut = 0.13;         //Low cut frequency     [Hz]
-const float g_highcut = 0.66;        //High cut frequency    [Hz]
+const float g_lowcut = 0.13;         //Low cut frequency     [Hz] = 7 bpm
+const float g_highcut = 0.66;        //High cut frequency    [Hz] = 40 bpm
 const short g_order = 4;             //Filter order
-const float normal_Breathing = 0.3;  // RR = 18
+const float normal_Breathing = 0.25;  // RR = 15
 const float fast_Breathing = 0.5;    // RR = 30
 
 //Create a Butterworth band-pass design.
@@ -43,6 +43,12 @@ void resetMPU() {
   gravityY = ay;
   gravityZ = az;
   Serial.print("reset done");
+  NeoPixel.clear();
+  NeoPixel.setPixelColor(0, NeoPixel.Color(0, 0, 255));
+  NeoPixel.setPixelColor(1, NeoPixel.Color(0, 0, 255));
+  NeoPixel.setPixelColor(2, NeoPixel.Color(0, 0, 255));
+  NeoPixel.setPixelColor(3, NeoPixel.Color(0, 0, 255));
+  NeoPixel.show();
 };
 
 
@@ -61,10 +67,10 @@ void change_LED(double freq) {
   } else if (normal_Breathing < freq && freq < fast_Breathing) {
     //Serial.println("keltainen led");
     NeoPixel.clear();
-    NeoPixel.setPixelColor(0, NeoPixel.Color(255, 0, 0));
-    NeoPixel.setPixelColor(1, NeoPixel.Color(255, 0, 0));
-    NeoPixel.setPixelColor(2, NeoPixel.Color(255, 0, 0));
-    NeoPixel.setPixelColor(3, NeoPixel.Color(255, 0, 0));
+    NeoPixel.setPixelColor(0, NeoPixel.Color(255, 255, 0));
+    NeoPixel.setPixelColor(1, NeoPixel.Color(255, 255, 0));
+    NeoPixel.setPixelColor(2, NeoPixel.Color(255, 255, 0));
+    NeoPixel.setPixelColor(3, NeoPixel.Color(255, 255, 0));
     NeoPixel.show();
     delay(100);
   } else if (fast_Breathing < freq) {
@@ -88,11 +94,11 @@ void setup() {
   resetMPU();
 }
 void loop() {
-  if (digitalRead(5) == LOW) {
-      resetMPU();
-    }
   microseconds = micros();
   for (int i = 0; i < sample_size; i++) {         //loops until selected amount of measurements is collected
+    if (digitalRead(5) == LOW) {
+      resetMPU();
+    }
     mpu.getMotion6(&ax, &ay, &az, &gx, &gy, &gz);
     measuredX = ax - gravityX;
     measuredY = ay - gravityY;
@@ -115,10 +121,4 @@ void loop() {
   double RR = x * 60;
   memset(vReal, 0, sizeof vReal);
   change_LED(x);
-
-  Serial.print(" Frequency: ");
-  Serial.print(x, 2);
-  Serial.print(" Hz  |  RR: ");
-  Serial.print(RR, 1);
-  Serial.println(" bpm");
 }
